@@ -1,0 +1,113 @@
+/**
+ * Phase 0: Security Rules Verification Suite (Dirty Dozen Adversarial Payloads)
+ * Intended for execution against Firebase Firestore Emulator (@firebase/rules-unit-testing).
+ */
+
+export const DIRTY_DOZEN_PAYLOADS = [
+  {
+    name: '1. Privilege Escalation on User Signup',
+    path: 'users/attacker_uid',
+    operation: 'create',
+    auth: { uid: 'attacker_uid', email: 'attacker@example.com', email_verified: true },
+    payload: {
+      uid: 'attacker_uid',
+      email: 'attacker@example.com',
+      fullName: 'Attacker',
+      role: 'admin',
+      status: 'active',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Self-Addition to Admins Collection',
+    path: 'admins/attacker_uid',
+    operation: 'create',
+    auth: { uid: 'attacker_uid', email: 'attacker@example.com', email_verified: true },
+    payload: {
+      uid: 'attacker_uid',
+      email: 'attacker@example.com',
+      role: 'super_admin',
+      permissions: ['all'],
+      active: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Unverified Admin Email Spoof',
+    path: 'products/prod_spoof',
+    operation: 'create',
+    auth: { uid: 'spoof_uid', email: 'zaka.rehman20@gmail.com', email_verified: false },
+    payload: { id: 'prod_spoof', name: 'Spoof Item', regularPricePkr: 100 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Shadow Field Injection on Order',
+    path: 'orders/ord_shadow',
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { id: 'ord_shadow', userId: 'cust_1', isVerifiedAdminOverride: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Cross-User Order Read (PII Leak)',
+    path: 'orders/ord_user_a',
+    operation: 'get',
+    auth: { uid: 'user_b', email: 'b@example.com', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Blanket List Scraping on Users',
+    path: 'users',
+    operation: 'list',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. ID Poisoning Attack',
+    path: `products/${'a'.repeat(200)}`,
+    operation: 'create',
+    auth: { uid: 'admin_1', email: 'zaka.rehman20@gmail.com', email_verified: true },
+    payload: { id: 'a'.repeat(200), name: 'Poison' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Inflated Stock Manipulation by Customer',
+    path: 'products/prod_1',
+    operation: 'update',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { stock: 999999 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Price Tampering by Non-Admin',
+    path: 'products/prod_1',
+    operation: 'update',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { regularPricePkr: 1 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Terminal Order Resurrect',
+    path: 'orders/ord_delivered',
+    operation: 'update',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { status: 'pending' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Client Timestamp Forgery',
+    path: 'reviews/rev_1',
+    operation: 'create',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { id: 'rev_1', createdAt: '1999-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Unbounded Array Exhaustion',
+    path: 'carts/cust_1',
+    operation: 'update',
+    auth: { uid: 'cust_1', email: 'cust@example.com', email_verified: true },
+    payload: { userId: 'cust_1', items: Array.from({ length: 60 }, (_, i) => ({ productId: `p_${i}`, qty: 1 })) },
+    expected: 'PERMISSION_DENIED',
+  },
+];
