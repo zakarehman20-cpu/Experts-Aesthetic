@@ -169,7 +169,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                 src={product.images[selectedImage]}
                 alt={product.name}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
